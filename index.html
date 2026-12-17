@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2e6b3a">
+<meta name="author" content="산림청 양양국유림관리소 류진">
+<meta name="copyright" content="산림청 양양국유림관리소 류진 (만든 날짜 2026. 12. 18.)">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>공문서 작성 도우미</title>
+<meta name="claude:search" content="공문서 초안을 만드는 휴대폰용 도구입니다. 제목과 한 줄 요약, 사진이나 화면 캡처를 넣으면 1안 내부 검토 보고와 2안 외부 알림 문서(공문 또는 보도자료)를 행정 공문서 형식으로 만들어 줍니다. 결과를 고쳐 복사하거나 한글(hwpx)·텍스트 파일로 저장하고 표기 검사를 할 수 있습니다. 초록색 머리띠의 간단한 입력 화면입니다.">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif;background:#f3f6f2;color:#1f2a1f;-webkit-text-size-adjust:100%}
+  header{background:#2e6b3a;color:#fff;padding:14px 16px;text-align:center}
+  header h1{margin:0;font-size:20px;letter-spacing:-.5px}
+  header p{margin:4px 0 0;font-size:12.5px;opacity:.88}
+  main{max-width:560px;margin:0 auto;padding:12px}
+  .card{background:#fff;border-radius:12px;padding:14px;box-shadow:0 1px 4px rgba(0,0,0,.08);margin-bottom:12px}
+  .seg{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+  .seg button,.seg2 button{padding:10px 2px;border:1px solid #2e6b3a;background:#fff;color:#2e6b3a;border-radius:8px;font-size:14px;font-weight:bold;white-space:nowrap;letter-spacing:-.6px}
+  .seg button.on,.seg2 button.on{background:#2e6b3a;color:#fff}
+  .seg5{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+  .seg5.two{grid-template-columns:repeat(2,1fr)}
+  .seg5 button{padding:10px 2px;border:1px solid #2e6b3a;background:#fff;color:#2e6b3a;border-radius:8px;font-size:14px;font-weight:bold;white-space:nowrap}
+  .seg5 button.on{background:#2e6b3a;color:#fff}
+  .thumbs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+  .thumbs div{position:relative}
+  .thumbs img{width:100%;height:88px;object-fit:cover;border-radius:8px;border:1px solid #b9c7b9;display:block}
+  .thumbs button{position:absolute;top:3px;right:3px;width:28px;height:28px;border-radius:14px;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:15px}
+  .seg2{display:flex;gap:5px;margin-top:10px;flex-wrap:wrap}
+  .seg2 button{flex:1;padding:8px 4px;font-size:13.5px}
+  label.t{display:block;font-weight:bold;margin:12px 0 6px;font-size:14.5px}
+  input[type=text],textarea{width:100%;padding:11px;font-size:16px;border:1px solid #b9c7b9;border-radius:8px;background:#fff;font-family:inherit;color:inherit}
+  textarea{resize:vertical;line-height:1.55}
+  .chk{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:14.5px}
+  .chk input{width:20px;height:20px;accent-color:#2e6b3a}
+  .hint{font-size:12.5px;color:#5f6f5f;margin-top:5px;line-height:1.5}
+  .row{display:flex;gap:8px;margin-top:14px}
+  .btn{flex:1;padding:13px 6px;font-size:16px;font-weight:bold;border:0;border-radius:8px;background:#2e6b3a;color:#fff;white-space:nowrap}
+  .btn.sub{background:#e8efe8;color:#2e6b3a}
+  .btn.ai{background:#1f4e8c}
+  .btn:disabled{opacity:.5}
+  .tabs{display:flex;gap:6px;margin-bottom:10px}
+  .tabs button{flex:1;padding:9px 4px;border:1px solid #1f4e8c;background:#fff;color:#1f4e8c;border-radius:8px;font-size:14.5px;font-weight:bold;white-space:nowrap}
+  .tabs button.on{background:#1f4e8c;color:#fff}
+  #out{font-family:"Malgun Gothic","Noto Sans KR",sans-serif;font-size:15px;min-height:340px;white-space:pre-wrap}
+  .acts{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-top:10px}
+  .acts .btn{font-size:14.5px;padding:11px 4px}
+  ul.msg{margin:8px 0 0;padding-left:18px;font-size:13.5px;line-height:1.6}
+  ul.msg li{margin-bottom:3px}
+  .ok{color:#2e6b3a;font-weight:bold}
+  .warn{color:#b3261e}
+  .status{font-size:13.5px;margin-top:10px;color:#1f4e8c;min-height:18px}
+  .hide{display:none}
+  details{font-size:13.5px;line-height:1.65}
+  details summary{font-weight:bold;cursor:pointer;color:#2e6b3a}
+  .src a{color:#1f4e8c;word-break:break-all}
+  footer{text-align:center;font-size:12px;color:#6b7a6b;padding:6px 0 24px;line-height:1.6}
+  @media (prefers-color-scheme: dark){
+    body{background:#141a14;color:#e3ece3}
+    .card{background:#1d251d;box-shadow:none}
+    input[type=text],textarea{background:#141a14;border-color:#3d4d3d}
+    .seg button,.seg2 button{background:#1d251d}
+    .tabs button{background:#1d251d;color:#8fb6ec;border-color:#8fb6ec}
+    .tabs button.on{background:#1f4e8c;color:#fff}
+    .btn.sub{background:#2a372a;color:#cfe3cf}
+    .hint,footer{color:#9fb09f}
+    .status{color:#8fb6ec}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>공문서 작성 도우미</h1>
+  <p>1안 내부 검토 보고 · 2안 외부 알림 문서를 함께 만듭니다</p>
+</header>
+<main>
+  <div class="card">
+    <label class="t" for="title" style="margin-top:0">제목</label>
+    <input type="text" id="title" placeholder="예: 적설로 인한 숲가꾸기사업(9차) 중지" autocomplete="off">
+
+    <label class="t" for="memo">한 줄 요약 <span style="font-weight:normal;font-size:12.5px">(이 문서가 무슨 내용인지 간략히)</span></label>
+    <textarea id="memo" rows="3" placeholder="예: 폭설로 대상지 진입이 불가하여 적설 해소 시까지 사업을 중지하려 함&#10;(둘째 줄부터는 일시·장소·수치 등 세부 내용을 적어도 됩니다)"></textarea>
+    <div class="hint">적은 내용만 사실로 씁니다. 모르는 날짜·수치는 ○○로 비워 둡니다. 전화번호·주민등록번호 같은 개인정보는 넣지 마십시오.</div>
+
+    <label class="t">사진·캡처 화면 <span style="font-weight:normal;font-size:12.5px">(선택 · 최대 6장)</span></label>
+    <label class="btn sub" for="photos" style="display:block;text-align:center;cursor:pointer">사진·캡처 넣기</label>
+    <input type="file" id="photos" accept="image/*" multiple class="hide">
+    <div id="thumbs" class="thumbs"></div>
+    <div class="hint" id="photoHint">사진 읽기·비교 분석은 Claude 앱에서 여는 「Claude 연동판」에서 됩니다. 이 화면의 "틀로 작성"은 사진을 읽지 못합니다.</div>
+
+    <label class="t">1안 · 내부 검토 보고 형식</label>
+    <div class="seg5" id="inner">
+      <button data-v="auto" class="on">자동</button><button data-v="검토">검토</button><button data-v="계획">계획</button><button data-v="결과">결과</button><button data-v="회의">회의</button>
+    </div>
+    <label class="t">2안 · 외부에 알리는 형식</label>
+    <div class="seg5 two" id="outer">
+      <button data-v="gongmun" class="on">공문(알림)</button><button data-v="press">보도자료</button>
+    </div>
+
+    <div class="chk" id="cmpRow"><input type="checkbox" id="cmp"><label for="cmp">1안에 추진 방안 비교(장단점) 넣기</label></div>
+    <div class="chk hide" id="lawRow"><input type="checkbox" id="law"><label for="law">관련 법령을 인터넷에서 찾아 근거로 넣기(느림)</label></div>
+
+    <div class="row">
+      <button class="btn ai hide" id="btnAi">Claude로 작성</button>
+      <button class="btn" id="btnRule">틀로 작성</button>
+    </div>
+    <div class="status" id="status"></div>
+  </div>
+
+  <div class="card hide" id="result">
+    <div class="tabs" id="draftTabs"></div>
+    <label class="t" for="outTitle" style="margin-top:0">문서 제목</label>
+    <input type="text" id="outTitle">
+    <label class="t" for="out">본문 <span style="font-weight:normal;font-size:12.5px">(직접 고칠 수 있습니다)</span></label>
+    <textarea id="out" rows="16" spellcheck="false"></textarea>
+    <div class="acts">
+      <button class="btn" id="btnCopy">복사</button>
+      <button class="btn" id="btnHwp">한글 파일 저장</button>
+      <button class="btn sub" id="btnTxt">텍스트 파일 저장</button>
+      <button class="btn sub" id="btnCheck">표기 검사</button>
+    </div>
+    <div id="checkBox"></div>
+    <div id="srcBox" class="src"></div>
+  </div>
+
+  <div class="card">
+    <details>
+      <summary>공문서 작성 기준 요약</summary>
+      <ul class="msg">
+        <li>항목 기호: 1. → 가. → 1) → 가) → (1) → (가) → ① → ㉮ 순서. 보고서는 □ → ○ → - → * 를 씁니다(「행정업무의 운영 및 혁신에 관한 규정 시행규칙」 제2조제1항).</li>
+        <li>둘째 항목부터는 상위 항목에서 오른쪽으로 2타씩 옮겨 시작합니다.</li>
+        <li>날짜는 2026. 12. 18., 시각은 14:30, 기간은 12. 1.∼12. 22.처럼 적습니다.</li>
+        <li>금액은 금113,560원(금일십일만삼천오백육십원)처럼 숫자 뒤 괄호에 한글로 적습니다.</li>
+        <li>본문이 끝나면 두 칸 띄우고 "끝."을 적습니다. 붙임이 있으면 붙임 표시 뒤에 적습니다.</li>
+        <li>"첨부:" 대신 "붙임"을 쓰고, 붙임 뒤에 쌍점(:)을 붙이지 않습니다.</li>
+        <li>내용은 간결·명확하게, 일반화되지 않은 약어·전문용어와 한자는 피합니다.</li>
+      </ul>
+    </details>
+  </div>
+</main>
+<footer>
+  공문서 작성 도우미<br>
+  © 산림청 양양국유림관리소 류진 · 만든 날짜 2026. 12. 18.
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>/* 공문서 작성 도우미 — 한글(hwpx) 만들기·표기 검사 공통 모듈
+   © 산림청 양양국유림관리소 류진 (만든 날짜 2026. 12. 18.) */
+(function (root) {
+  'use strict';
+  var TPL_B64 = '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';
+
+  function esc(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+  function para(pp, cp, text) {
+    if (text === null || text === undefined || text === '') {
+      return '<hp:p id="0" paraPrIDRef="' + pp + '" styleIDRef="0" pageBreak="0" columnBreak="0" merged="0"><hp:run charPrIDRef="' + cp + '"/></hp:p>';
+    }
+    return '<hp:p id="0" paraPrIDRef="' + pp + '" styleIDRef="0" pageBreak="0" columnBreak="0" merged="0"><hp:run charPrIDRef="' + cp + '"><hp:t>' + esc(text) + '</hp:t></hp:run></hp:p>';
+  }
+
+  /* 줄 종류 구분: h(□) o(○) d(-) n(*,※) p(일반) */
+  function kind(line) {
+    var t = line.replace(/^\s+/, '');
+    if (/^□/.test(t)) return 'h';
+    if (/^[○❍]/.test(t)) return 'o';
+    if (/^[-－]\s/.test(t) || /^[가-하]\.\s/.test(t)) return 'd';
+    if (/^[*※]/.test(t)) return 'n';
+    if (/^\d+\.\s/.test(t)) return 'p';
+    return 'p';
+  }
+
+  /* 줄 목록 → 본문 문단(XML) — 기준 문서(9차 중지 검토 보고)의 문단 모양 번호 사용 */
+  function bodyXml(lines) {
+    var out = [], prev = null, first = true;
+    lines.forEach(function (raw) {
+      var line = String(raw).replace(/\s+$/, '');
+      if (!line.trim()) return;
+      var k = kind(line), t = line.replace(/^\s+/, '');
+      if (k === 'h') {
+        if (!first) out.push(para(21, 9));
+        out.push(para(22, 14, t));
+        out.push(para(22, 17));
+      } else if (k === 'o') {
+        if (prev && prev !== 'h') out.push(para(21, 17));
+        out.push(para(28, 15, '  ' + t));
+      } else if (k === 'd') {
+        out.push(para(26, 15, '    ' + t));
+      } else if (k === 'n') {
+        out.push(para(21, 19));
+        out.push(para(21, 16, '      ' + t));
+      } else {
+        if (prev === 'p' || prev === 'n' || prev === 'd') out.push(para(21, 17));
+        out.push(para(26, 15, t));
+      }
+      prev = k; first = false;
+    });
+    return out.join('');
+  }
+
+  function b64ToBytes(b64) {
+    if (typeof atob === 'function') {
+      var bin = atob(b64), u = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+      return u;
+    }
+    return Buffer.from(b64, 'base64');
+  }
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+
+  /* title: 제목, lines: 본문 줄 목록 → Promise<Uint8Array> */
+  function buildHwpx(JSZip, title, lines) {
+    return JSZip.loadAsync(b64ToBytes(TPL_B64)).then(function (zip) {
+      var d = new Date();
+      var iso = d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()) + 'T' + pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes()) + ':' + pad(d.getUTCSeconds()) + 'Z';
+      var kdate = d.getFullYear() + '년 ' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일';
+      return Promise.all([
+        zip.file('Contents/section0.xml').async('string'),
+        zip.file('Contents/content.hpf').async('string')
+      ]).then(function (r) {
+        var sec = r[0].replace('{{TITLE}}', esc(title)).replace('{{BODY}}', bodyXml(lines));
+        var hpf = r[1].replace('{{TITLE}}', esc(title)).split('{{ISO}}').join(iso).replace('{{KDATE}}', kdate);
+        var prv = ('<' + title + '>\r\n' + lines.join('\r\n')).slice(0, 1000);
+        zip.file('Contents/section0.xml', sec);
+        zip.file('Contents/content.hpf', hpf);
+        zip.file('Preview/PrvText.txt', prv);
+        /* mimetype은 압축하지 않고 맨 앞에 둠 */
+        var names = Object.keys(zip.files);
+        var out = new JSZip();
+        out.file('mimetype', 'application/hwp+zip', { compression: 'STORE', createFolders: false });
+        var jobs = names.filter(function (n) { return n !== 'mimetype' && !zip.files[n].dir; }).map(function (n) {
+          return zip.file(n).async('uint8array').then(function (data) { return [n, data]; });
+        });
+        return Promise.all(jobs).then(function (files) {
+          files.forEach(function (f) { out.file(f[0], f[1], { compression: 'DEFLATE', createFolders: false }); });
+          return out.generateAsync({ type: 'uint8array', mimeType: 'application/hwp+zip' });
+        });
+      });
+    });
+  }
+
+  /* 공문서 표기 검사 — 「행정업무의 운영 및 혁신에 관한 규정 시행규칙」·행정업무운영 편람 기준 */
+  function checkText(text) {
+    var msgs = [];
+    function add(re, msg) { if (re.test(text)) msgs.push(msg); }
+    add(/첨부\s*[:：]/, '"첨부 :" 대신 "붙임"을 쓰고, 붙임 뒤에는 쌍점(:)을 붙이지 않습니다.');
+    add(/붙임\s*[:：]/, '"붙임" 뒤에는 쌍점(:)을 붙이지 않습니다.');
+    add(/\d{4}\.\d{1,2}\.\d{1,2}/, '날짜는 "2026. 12. 18."처럼 연·월·일 뒤에 마침표를 찍고 한 칸씩 띄웁니다.');
+    add(/\d{4}\s*년\s*\d{1,2}\s*월\s*\d{1,2}\s*일/, '공문서 날짜는 "2026. 12. 18." 형식이 원칙입니다(보고서 본문은 ’26.12.18. 약식 가능).');
+    add(/\d{1,2}시\s*\d{1,2}분/, '시각은 "14:30"처럼 24시각제로 쌍점(:)을 써서 적습니다.');
+    add(/\d[\d,]*\s*원(?!\()/, '금액은 "금113,560원(금일십일만삼천오백육십원)"처럼 숫자 뒤 괄호에 한글로 적는 것이 원칙입니다(본문 약식 표기는 예외).');
+    add(/\S ?끝\./, '"끝" 표시는 본문(붙임) 마지막 글자에서 두 칸 띄우고 "끝."으로 적습니다.');
+    if (!/끝\./.test(text)) msgs.push('본문 마지막에 두 칸 띄우고 "끝."을 적었는지 확인하십시오.');
+    add(/[\u4E00-\u9FFF]/, '한자가 들어 있습니다. 한글로 바꿀 수 있는지 확인하십시오.');
+    add(/\d{2,3}-\d{3,4}-\d{4}/, '전화번호로 보이는 개인정보가 있습니다. 지우십시오.');
+    add(/\d{6}-[1-4]\d{6}/, '주민등록번호로 보이는 개인정보가 있습니다. 반드시 지우십시오.');
+    var bad = [['하였슴', '하였음'], ['됬', '됐'], ['되요', '돼요'], ['몇일', '며칠'], ['역활', '역할'], ['금일', '오늘(또는 날짜)'], ['익일', '다음 날'], ['기 시행', '이미 시행']];
+    bad.forEach(function (b) { if (text.indexOf(b[0]) >= 0) msgs.push('"' + b[0] + '" → "' + b[1] + '"(으)로 고치는 것을 검토하십시오.'); });
+    return msgs.filter(Boolean);
+  }
+
+  root.HwpxCore = { buildHwpx: buildHwpx, bodyXml: bodyXml, checkText: checkText, kind: kind };
+  if (typeof module !== 'undefined') module.exports = root.HwpxCore;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>/* 공문서 작성 도우미 — 틀 채우기(오프라인) 초안 만들기
+   © 산림청 양양국유림관리소 류진 (만든 날짜 2026. 12. 18.) */
+(function (root) {
+  'use strict';
+
+  var SUFFIX = /\s*\((알림|안내|통보|협조\s*요청|요청|제출|회신|보고|공고|개최\s*알림)\)\s*$/;
+
+  function today() {
+    var d = new Date();
+    return { y: d.getFullYear(), m: d.getMonth() + 1, d: d.getDate(), yy: String(d.getFullYear()).slice(2) };
+  }
+
+  /* 제목에서 주제와 문서 성격을 뽑음 */
+  function analyze(title) {
+    var t = String(title || '').trim().replace(/\s+/g, ' ');
+    var m = t.match(SUFFIX);
+    var tag = m ? m[1].replace(/\s+/g, ' ') : '';
+    var body = t.replace(SUFFIX, '');
+    var nature = '일반';
+    if (/추진\s*계획|운영\s*계획|시행\s*계획|계획\s*(\(안\))?\s*(보고)?$|계획$/.test(body)) nature = '계획';
+    else if (/결과\s*(보고)?$|실적\s*(보고)?$|완료\s*보고$/.test(body)) nature = '결과';
+    else if (/검토\s*(보고)?$|검토\s*결과$|방안$/.test(body)) nature = '검토';
+    else if (/현황\s*(보고)?$/.test(body)) nature = '현황';
+    else if (/회의|간담회|협의회|설명회/.test(body)) nature = '회의';
+    var topic = body
+      .replace(/\s*(추진\s*계획|운영\s*계획|시행\s*계획|계획\s*\(안\)|결과\s*보고|추진\s*결과|검토\s*보고|검토\s*결과|현황\s*보고|실적\s*보고|완료\s*보고|계획|결과|검토|현황|보고|방안|안내|알림)\s*$/g, '')
+      .replace(/\s*(추진\s*계획|결과|검토|현황|보고)\s*$/g, '')
+      .trim() || body;
+    return { title: t, body: body, tag: tag, nature: nature, topic: topic };
+  }
+
+  function allLines(memo) {
+    return String(memo || '').split(/\n+/).map(function (s) {
+      return s.replace(/^\s*([□○❍\-*※·•▸]|\d+[.)]|[가-하][.)])\s*/, '').trim();
+    }).filter(Boolean);
+  }
+  /* 첫 줄 = 한 줄 요약, 둘째 줄부터 = 세부 내용 */
+  function summaryOf(memo) { var l = allLines(memo); return l.length ? gaejo(l[0]) : ''; }
+  function memoLines(memo) { return allLines(memo).slice(1); }
+
+  /* 평서문 → 개조식 끝맺음 */
+  function gaejo(s) {
+    s = String(s).trim().replace(/[.。]+$/, '');
+    var R = [
+      [/하려고?\s*(함|한다|합니다|해요)$/, '하고자 함'], [/하고자\s*(한다|합니다)$/, '하고자 함'],
+      [/할\s*예정(이다|입니다|임)$/, '할 예정'], [/(했다|하였다|했습니다|하였습니다|했음)$/, '하였음'],
+      [/(되었다|됐다|되었습니다)$/, '되었음'], [/필요하다$|필요합니다$/, '필요'],
+      [/(한다|합니다|해요)$/, '함'], [/(된다|됩니다)$/, '됨'], [/(이다|입니다)$/, '임'],
+      [/(있다|있습니다)$/, '있음'], [/(없다|없습니다)$/, '없음']
+    ];
+    for (var i = 0; i < R.length; i++) if (R[i][0].test(s)) return s.replace(R[i][0], R[i][1]);
+    return s;
+  }
+  /* 개조식 → 기사체(보도자료) */
+  function toDa(s) {
+    var R = [[/하고자 함$/, '하고자 한다'], [/하였음$/, '하였다'], [/되었음$/, '되었다'], [/함$/, '한다'], [/됨$/, '된다'],
+      [/있음$/, '있다'], [/없음$/, '없다'], [/임$/, '이다'], [/예정$/, '예정이다'], [/필요$/, '필요하다']];
+    for (var i = 0; i < R.length; i++) if (R[i][0].test(s)) return s.replace(R[i][0], R[i][1]) + '.';
+    return s + '.';
+  }
+
+  function josa(word, a, b) {
+    var ch = word[word.length - 1], c = word.charCodeAt(word.length - 1);
+    if (c >= 0x30 && c <= 0x39) return '013678'.indexOf(ch) >= 0 ? a : b;
+    if (c < 0xAC00 || c > 0xD7A3) return a + '(' + b + ')';
+    return (c - 0xAC00) % 28 ? a : b;
+  }
+  function josaUl(word) {
+    var c = word.charCodeAt(word.length - 1);
+    if (c < 0xAC00 || c > 0xD7A3) return '을(를)';
+    return (c - 0xAC00) % 28 ? '을' : '를';
+  }
+
+  /* ---------- 공문(시행문·알림) ---------- */
+  function gongmun(a, memo, detail) {
+    var tg = a.tag || (a.nature === '계획' ? '알림' : '알림');
+    var tp = a.topic;
+    var L = [];
+    L.push('1. 관련: ○○○○과-○○○○(' + today().y + '. ○○. ○○.)');
+    var req = {
+      '알림': ['2. 위 호와 관련하여 「' + tp + '」' + josaUl(tp) + ' 다음과 같이 알려 드리오니 업무에 참고하시기 바랍니다.', '붙임  ' + tp + ' 관련 자료 1부.  끝.'],
+      '안내': ['2. 위 호와 관련하여 「' + tp + '」에 관한 사항을 다음과 같이 안내하오니 소속 직원에게 알려 주시기 바랍니다.', '붙임  ' + tp + ' 안내 자료 1부.  끝.'],
+      '통보': ['2. 위 호와 관련하여 「' + tp + '」 결과를 다음과 같이 통보합니다.', '붙임  ' + tp + ' 결과 1부.  끝.'],
+      '협조 요청': ['2. 위 호와 관련하여 「' + tp + '」' + josaUl(tp) + ' 추진하고자 하오니 다음 사항에 협조하여 주시기 바랍니다.', '붙임  ' + tp + ' 협조 요청 자료 1부.  끝.'],
+      '요청': ['2. 위 호와 관련하여 「' + tp + '」에 필요한 자료를 다음과 같이 요청하오니 기한 내 제출하여 주시기 바랍니다.', '붙임  자료 제출 서식 1부.  끝.'],
+      '제출': ['2. 위 호와 관련하여 「' + tp + '」 자료를 붙임과 같이 제출합니다.', '붙임  ' + tp + ' 자료 1부.  끝.'],
+      '회신': ['2. 위 호와 관련하여 「' + tp + '」에 대한 우리 소의 의견을 다음과 같이 회신합니다.', '붙임  회신 자료 1부.  끝.'],
+      '보고': ['2. 위 호와 관련하여 「' + tp + '」 추진 상황을 다음과 같이 보고합니다.', '붙임  ' + tp + ' 보고 자료 1부.  끝.'],
+      '공고': ['2. 「' + tp + '」에 관한 사항을 다음과 같이 공고합니다.', '붙임  공고문 1부.  끝.'],
+      '개최 알림': ['2. 위 호와 관련하여 「' + tp + '」' + josaUl(tp) + ' 다음과 같이 개최하오니 참석하여 주시기 바랍니다.', '붙임  ' + tp + ' 계획 1부.  끝.']
+    }[tg] || ['2. 위 호와 관련하여 「' + tp + '」' + josaUl(tp) + ' 다음과 같이 알려 드립니다.', '붙임  관련 자료 1부.  끝.'];
+    L.push(req[0]);
+    var items = memoLines(memo), sm = summaryOf(memo);
+    var ko = '가나다라마바사아자차카타파하';
+    if (sm) items = ['주요 내용: ' + sm].concat(items);
+    if (items.length && !(detail && items.length < 2)) {
+      items.forEach(function (s, i) { L.push(ko[i % 14] + '. ' + s); });
+    } else if (detail) {
+      var k0 = 0;
+      if (items.length) { L.push('가. ' + items[0]); k0 = 1; }
+      var rest = ['일시: ' + today().y + '. ○○. ○○.(○) ○○:○○', '장소: ○○○○', '대상: ○○○○'];
+      if (/협조|요청/.test(tg)) rest.push('제출 기한: ' + today().y + '. ○○. ○○.(○)까지');
+      rest.forEach(function (r, i) { L.push(ko[i + k0] + '. ' + r); });
+    } else {
+      L.push('가. 주요 내용: ○○○○');
+      L.push('나. 기한: ' + today().y + '. ○○. ○○.(○)까지');
+    }
+    if (detail) L.push('3. 기타 문의 사항은 우리 소 담당 부서로 연락하여 주시기 바랍니다.');
+    L.push(req[1]);
+    var title = a.body + '(' + tg + ')';
+    return { title: title, lines: L };
+  }
+
+  /* ---------- 내부 보고서 ---------- */
+  function bogo(a, memo, detail) {
+    var tp = a.topic, L = [], items = memoLines(memo), y = today(), sm = summaryOf(memo);
+    var ymd = '’' + y.yy + '.' + y.m + '.' + y.d + '.';
+    function pushItems(def) {
+      (items.length ? items : def).forEach(function (s) { L.push('○ ' + s); });
+    }
+    if (a.nature === '계획') {
+      L.push('□ 추진 배경');
+      L.push('○ ' + (sm || tp + josaUl(tp) + ' 체계적으로 추진하여 업무 효율을 높이고자 함'));
+      if (detail) L.push('* 관련근거 : ｢○○○○법｣ 제○조(○○○○) 제○항');
+      L.push('□ 추진 개요');
+      L.push('○ 기 간 : ’' + y.yy + '.○○.○○.∼○○.○○.(○○일간)');
+      L.push('○ 대 상 : ○○○○');
+      L.push('○ 내 용 : ○○○○');
+      if (detail) L.push('○ 소요 예산 : ○○,○○○천원(○○○○ 예산)');
+      L.push('□ 세부 추진 계획');
+      pushItems(['(1단계) ○○○○ 준비 및 현장 확인(○○.○○.∼○○.○○.)', '(2단계) ○○○○ 실시(○○.○○.∼○○.○○.)', '(3단계) 결과 정리 및 보고(○○.○○.)']);
+      if (detail) { L.push('□ 행정 사항'); L.push('○ 안전사고 예방을 위한 현장 안전교육 및 보호구 착용 철저'); L.push('○ 추진 상황 수시 점검 및 문제점 발생 시 즉시 보고'); }
+      L.push('□ 향후 계획');
+      L.push('○ 계획 확정 후 ' + tp + ' 추진 및 결과 보고 예정.  끝.');
+    } else if (a.nature === '결과') {
+      L.push('□ 추진 개요');
+      L.push('○ 기 간 : ’' + y.yy + '.○○.○○.∼○○.○○.');
+      L.push('○ 대 상 : ○○○○');
+      L.push('○ 내 용 : ○○○○');
+      L.push('□ 추진 결과');
+      if (sm) L.push('○ ' + sm);
+      pushItems(['○○○○ 실시 결과, ○○○○ 완료(실행률 ○○%)', '○○○○ 관련 ○건 확인 및 현장 조치 완료']);
+      if (detail) { L.push('- 세부 내용 : ○○○○'); L.push('* 산출근거 : ○○ × ○○ = ○○'); }
+      L.push('□ 문제점 및 개선사항');
+      L.push('○ ○○○○로 인해 ○○○○ 지연 등 보완 필요');
+      L.push('□ 향후 계획');
+      L.push('○ 미비 사항 보완 및 ○○○○ 추진 예정.  끝.');
+    } else if (a.nature === '검토') {
+      L.push('□ 검토 배경');
+      L.push('○ ' + (sm || tp + josa(tp, '과', '와') + ' 관련하여 ○○○○ 등 검토가 필요한 실정'));
+      if (detail) L.push('* 관련근거 : ｢○○○○법｣ 제○조(○○○○) 제○항');
+      L.push('□ 현황 및 문제점');
+      pushItems(['(현황) ○○○○', '(문제점) ○○○○로 인해 ○○○○ 곤란']);
+      L.push('□ 검토 사항');
+      L.push('○ ○○○○ 현장 확인(' + ymd + ') 결과, ○○○○한 실정');
+      if (detail) L.push('- ○○○○하였으나, ○○○○ 등 추가 조치 필요');
+      L.push('□ 검토 결과');
+      L.push('○ ○○○○ 방안이 타당하다고 판단되어 ○○○○ 조치하고자 함');
+      L.push('□ 향후 계획');
+      L.push('○ 결재 후 ○○○○ 추진 예정.  끝.');
+    } else if (a.nature === '현황') {
+      L.push('□ 현황');
+      if (sm) L.push('○ ' + sm);
+      L.push('○ 총 ○○건(○○ha), ○○○○ 기준(' + ymd + ')');
+      pushItems(['(완료) ○○건', '(진행 중) ○○건', '(미착수) ○○건']);
+      L.push('□ 주요 동향');
+      L.push('○ ○○○○');
+      L.push('□ 향후 계획');
+      L.push('○ 추진 상황 지속 점검 및 결과 보고 예정.  끝.');
+    } else {
+      L.push('□ 개 요');
+      L.push('○ ' + tp + josa(tp, '과', '와') + ' 관련하여 ○○○○ 사항을 보고드림');
+      L.push('□ 주요 내용');
+      pushItems(['○○○○', '○○○○']);
+      if (detail) L.push('- 세부 내용 : ○○○○');
+      L.push('□ 향후 계획');
+      L.push('○ ○○○○ 추진 예정.  끝.');
+    }
+    var title = /보고$|계획$|방안$|\(안\)$/.test(a.body) ? a.body : a.body + ' 보고';
+    return { title: title, lines: L };
+  }
+
+  /* ---------- 회의 보고자료 ---------- */
+  function meeting(a, memo, detail) {
+    var tp = a.topic, L = [], items = memoLines(memo), y = today(), sm = summaryOf(memo);
+    if (sm) items = [sm].concat(items);
+    L.push('□ 회의 개요');
+    L.push('○ (일시) ' + y.y + '. ○○. ○○.(○) ○○:○○∼○○:○○');
+    L.push('○ (장소) ○○○○ 회의실');
+    L.push('○ (참석) ○○○○ 등 ○○명');
+    L.push('□ 주요 내용');
+    (items.length ? items : ['○○○○ 추진 상황 공유', '○○○○ 관련 협조 사항 논의']).forEach(function (s, i) { L.push('○ ' + '①②③④⑤⑥⑦⑧⑨⑩'[i % 10] + ' ' + s); });
+    if (detail) {
+      L.push('□ 주요 일정');
+      L.push('○ ○○:○○ ∼ ’○○ ▸회의 개요 설명');
+      L.push('○ ○○:○○ ∼ ’○○ ▸안건 보고 및 토의');
+      L.push('○ ○○:○○ ∼ ’○○ ▸당부 말씀');
+      L.push('□ 건의 및 공유 사항');
+      L.push('○ (건의) ○○○○ 필요');
+    }
+    L.push('□ 향후 계획');
+    L.push('○ 회의 결과 정리 및 후속 조치 추진 예정.  끝.');
+    var title = /회의|자료/.test(a.body) ? a.body : a.body + ' 회의 보고자료';
+    return { title: title, lines: L };
+  }
+
+  /* ---------- 보도자료 ---------- */
+  function press(a, memo, detail, org) {
+    var tp = a.topic, L = [], items = memoLines(memo), sm = summaryOf(memo);
+    org = org || '산림청 양양국유림관리소';
+    var vb = /(실시|개최|중지|완료|시행|운영|추진|점검|지원|발표)$/.test(tp);
+    L.push(org + '(소장 ○○○)는 ○○일 ' + (vb ? tp + '한다고' : tp + josaUl(tp) + ' 추진한다고') + ' 밝혔다.');
+    if (sm) L.push(toDa(sm));
+    else L.push('이번 ' + tp + josa(tp, '은', '는') + ' ○○○○을(를) 위해 마련되었으며, ○○○○ 일원에서 ○○○○ 등을 중점적으로 실시한다.');
+    items.forEach(function (s) { L.push(s.replace(/[.。]?$/, '.')); });
+    if (detail) {
+      L.push('특히 ○○○○에 대해서는 ○○○○하여 ○○○○할 계획이다.');
+      L.push('한편 ' + org + '는 지난해 ○○○○을(를) 추진하여 ○○○○ 성과를 거둔 바 있다.');
+    }
+    L.push('○○○ ' + org.replace(/^산림청\s*/, '') + '장은 “○○○○”라며 “○○○○”라고 말했다.');
+    var title = org.replace(/^산림청\s*/, '') + ', ' + tp + (vb ? '' : ' 추진');
+    return { title: title, lines: L };
+  }
+
+  /* ---------- 선택안 비교(1안·2안) ---------- */
+  function options(a) {
+    return [
+      '□ 추진 방안 검토',
+      '○ (1안) ○○○○ 방식으로 추진',
+      '- 장점 : 기간 단축 및 예산 절감 가능',
+      '- 단점 : ○○○○ 보완 필요',
+      '○ (2안) ○○○○ 방식으로 추진',
+      '- 장점 : ○○○○ 품질 확보 및 안전성 향상',
+      '- 단점 : 추가 기간(○○일) 및 예산(○○천원) 소요',
+      '□ 검토 의견',
+      '○ ○○○○ 등을 고려할 때 (1안)으로 추진함이 타당하다고 판단됨'
+    ];
+  }
+
+  function withOptions(res, a) {
+    var L = res.lines.slice(), idx = -1;
+    for (var i = 0; i < L.length; i++) if (/^□\s*검토\s*결과/.test(L[i])) { idx = i; break; }
+    if (idx < 0) for (var j = 0; j < L.length; j++) if (/^□\s*향후/.test(L[j])) { idx = j; break; }
+    var add = options(a);
+    if (idx < 0) {
+      var last = L.pop().replace(/\s+끝\.$/, '');
+      L.push(last); L = L.concat(add); L[L.length - 1] += '.  끝.';
+    } else {
+      L = L.slice(0, idx).concat(add, L.slice(idx));
+    }
+    return { title: res.title, lines: L };
+  }
+
+  /* type: gongmun|bogo|meeting|press, opt: {count:1|2, compare:bool, org} */
+  /* 1안 = 내부 검토 보고, 2안 = 외부에 알리는 문서(공문 알림 또는 보도자료)
+     opt: {internal: 'auto'|'검토'|'계획'|'결과'|'현황'|'회의', external: 'gongmun'|'press', compare: bool, org} */
+  var SUF = { '검토': ' 검토 보고', '계획': ' 추진계획', '결과': ' 추진 결과 보고', '현황': ' 추진 현황 보고' };
+  function generate(title, memo, opt) {
+    opt = opt || {};
+    var a = analyze(title);
+    var inner = opt.internal && opt.internal !== 'auto' ? opt.internal : (a.nature === '일반' ? '검토' : a.nature);
+    var d1;
+    if (inner === '회의') d1 = meeting(a, memo, true);
+    else {
+      var a1 = {}; for (var k in a) a1[k] = a[k];
+      a1.nature = inner;
+      d1 = bogo(a1, memo, true);
+      if (a.nature !== inner || a.tag) d1.title = a.topic + SUF[inner];
+    }
+    if (opt.compare) d1 = withOptions(d1, a);
+    var ext = opt.external === 'press' ? 'press' : 'gongmun';
+    var a2 = {}; for (var j in a) a2[j] = a[j];
+    if (!a2.tag) a2.tag = '알림';
+    var d2 = ext === 'press' ? press(a2, memo, true, opt.org) : gongmun(a2, memo, true);
+    if (ext === 'gongmun' && !a.tag) d2.title = a.topic + ' 안내(알림)';
+    var drafts = [
+      { label: '1안(내부 검토 보고)', title: d1.title, lines: d1.lines },
+      { label: ext === 'press' ? '2안(외부 알림·보도자료)' : '2안(외부 알림·공문)', title: d2.title, lines: d2.lines }
+    ];
+    var checks = ['○○ 표시된 곳에 실제 날짜·수치·대상지를 넣으십시오.'];
+    if (drafts[0].lines.join('').indexOf('관련근거') >= 0) checks.push('관련근거의 법령명·조·항·호와 조문 원문은 국가법령정보센터에서 확인해 그대로 옮기십시오.');
+    if (ext === 'gongmun') checks.push('2안은 관련 문서번호와 수신처를 확인하십시오.');
+    else checks.push('2안 보도자료 머리에 담당자 연락처 등 개인정보를 넣지 마십시오.');
+    if (opt.photoCount) checks.push('틀로 작성은 사진을 읽지 못합니다. 사진 내용을 반영하려면 Claude 연동판의 "Claude로 작성"을 이용하십시오.');
+    return { analysis: a, drafts: drafts, checks: checks };
+  }
+
+  root.GongRules = { generate: generate, analyze: analyze, gaejo: gaejo };
+  if (typeof module !== 'undefined') module.exports = root.GongRules;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var drafts = [], cur = 0, sources = [], photos = [];
+  var inner = 'auto', outer = 'gongmun';
+  var sample = null, downloads = null, canImages = false;
+  var IN_CLAUDE = !!(window.claude && typeof window.claude.use === 'function');
+
+  function setStatus(t, warn) { var s = $('status'); s.textContent = t || ''; s.className = 'status' + (warn ? ' warn' : ''); }
+
+  function segment(id, set) {
+    Array.prototype.forEach.call(document.querySelectorAll('#' + id + ' button'), function (b) {
+      b.onclick = function () {
+        set(b.getAttribute('data-v'));
+        Array.prototype.forEach.call(document.querySelectorAll('#' + id + ' button'), function (x) { x.classList.toggle('on', x === b); });
+      };
+    });
+  }
+  segment('inner', function (v) { inner = v; });
+  segment('outer', function (v) { outer = v; });
+
+  /* ---------- 사진·캡처: 저용량(긴 변 1600px, JPEG)으로 줄여 보관 ---------- */
+  function shrink(file) {
+    return new Promise(function (ok, fail) {
+      var url = URL.createObjectURL(file), img = new Image();
+      img.onload = function () {
+        var m = 1600, w = img.naturalWidth, h = img.naturalHeight, r = Math.min(1, m / Math.max(w, h));
+        var c = document.createElement('canvas'); c.width = Math.round(w * r); c.height = Math.round(h * r);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        c.toBlob(function (b) { b ? ok(b) : fail(); }, 'image/jpeg', 0.82);
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); fail(); };
+      img.src = url;
+    });
+  }
+  function paintThumbs() {
+    var box = $('thumbs'); box.innerHTML = '';
+    photos.forEach(function (p, i) {
+      var d = document.createElement('div'), im = document.createElement('img'), x = document.createElement('button');
+      im.src = p.url; im.alt = (i + 1) + '번 사진';
+      x.type = 'button'; x.textContent = '×'; x.setAttribute('aria-label', (i + 1) + '번 사진 빼기');
+      x.onclick = function () { URL.revokeObjectURL(p.url); photos.splice(i, 1); paintThumbs(); };
+      d.appendChild(im); d.appendChild(x); box.appendChild(d);
+    });
+  }
+  $('photos').onchange = function () {
+    var files = Array.prototype.slice.call(this.files || []).slice(0, Math.max(0, 6 - photos.length));
+    this.value = '';
+    if (!files.length) { if (photos.length >= 6) setStatus('사진은 6장까지 넣을 수 있습니다.', true); return; }
+    setStatus('사진을 줄이고 있습니다…');
+    Promise.all(files.map(function (f) { return shrink(f).catch(function () { return null; }); })).then(function (bs) {
+      bs.forEach(function (b) { if (b) photos.push({ blob: b, url: URL.createObjectURL(b) }); });
+      paintThumbs();
+      setStatus('사진 ' + photos.length + '장을 넣었습니다.' + (canImages ? '' : ' (사진 읽기는 Claude 연동판에서만 됩니다)'));
+    });
+  };
+
+  function showDrafts(list, checks) {
+    drafts = list; cur = 0;
+    var tabs = $('draftTabs'); tabs.innerHTML = '';
+    drafts.forEach(function (d, i) {
+      var b = document.createElement('button'); b.type = 'button'; b.textContent = d.label || ((i + 1) + '안');
+      b.onclick = function () { saveCur(); cur = i; paint(); };
+      tabs.appendChild(b);
+    });
+    paint();
+    $('result').classList.remove('hide');
+    var cb = $('checkBox'); cb.innerHTML = '';
+    if (checks && checks.length) {
+      var h = document.createElement('div'); h.className = 't'; h.style.cssText = 'font-weight:bold;margin-top:12px;font-size:14px'; h.textContent = '확인할 것';
+      var ul = document.createElement('ul'); ul.className = 'msg';
+      checks.forEach(function (c) { var li = document.createElement('li'); li.textContent = c; ul.appendChild(li); });
+      cb.appendChild(h); cb.appendChild(ul);
+    }
+    var sb = $('srcBox'); sb.innerHTML = '';
+    if (sources.length) {
+      var h2 = document.createElement('div'); h2.style.cssText = 'font-weight:bold;margin-top:12px;font-size:14px'; h2.textContent = '참고한 자료';
+      var ul2 = document.createElement('ul'); ul2.className = 'msg';
+      sources.forEach(function (s) {
+        if (!/^https:\/\//.test(s.url || '')) return;
+        var li = document.createElement('li'), a = document.createElement('a');
+        a.href = s.url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = s.title || s.url;
+        li.appendChild(a); ul2.appendChild(li);
+      });
+      sb.appendChild(h2); sb.appendChild(ul2);
+    }
+    $('result').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  function paint() {
+    Array.prototype.forEach.call($('draftTabs').children, function (b, i) { b.classList.toggle('on', i === cur); });
+    var d = drafts[cur]; $('outTitle').value = d.title; $('out').value = d.lines.join('\n');
+  }
+  function saveCur() {
+    if (!drafts[cur]) return;
+    drafts[cur].title = $('outTitle').value.trim();
+    drafts[cur].lines = $('out').value.split('\n');
+  }
+
+  /* ---------- 틀로 작성 ---------- */
+  $('btnRule').onclick = function () {
+    var t = $('title').value.trim();
+    if (!t) { setStatus('제목을 넣어 주십시오.', true); $('title').focus(); return; }
+    sources = [];
+    var r = GongRules.generate(t, $('memo').value, { internal: inner, external: outer, compare: $('cmp').checked, photoCount: photos.length });
+    setStatus('틀로 초안을 만들었습니다. ○○ 표시를 채워 주십시오.');
+    showDrafts(r.drafts, r.checks);
+  };
+
+  /* ---------- Claude로 작성 ---------- */
+  var INNER_FMT = {
+    auto: '제목과 요약의 성격에 맞춰 검토·계획·결과 보고 가운데 하나를 고름.',
+    '검토': '검토 보고: □ 검토 배경 → □ 현황 및 문제점 → □ 검토 사항 → □ 검토 결과 → □ 향후 계획.',
+    '계획': '계획 보고: □ 추진 배경 → □ 추진 개요(○ 기 간 : / ○ 대 상 : / ○ 내 용 :) → □ 세부 추진 계획 → □ 향후 계획.',
+    '결과': '결과 보고: □ 추진 개요 → □ 추진 결과 → □ 문제점 및 개선사항 → □ 향후 계획.',
+    '회의': '회의 보고자료: □ 회의 개요(○ (일시) / ○ (장소) / ○ (참석)) → □ 주요 내용(○ ① ~) → □ 건의 및 공유 사항 → □ 향후 계획.'
+  };
+  var SAMPLE_IN = '';
+  var OUTER_FMT = {
+    gongmun: '외부 기관에 보내는 시행문(알림): 제목 끝에 (알림)·(안내)·(협조 요청)·(통보) 가운데 알맞은 것. 본문은 "1. 관련: ○○○○과-○○○○(2026. ○○. ○○.)" → "2. 위 호와 관련하여 ~을(를) 다음과 같이 알려 드리오니 ~하여 주시기 바랍니다." → "가. ", "나. " 세부(항목명: 내용) → 필요하면 "3. " → 마지막 줄 "붙임  ○○○ 1부.  끝." 내부 검토 과정·판단 근거 같은 내부 사정은 빼고 받는 쪽이 알아야 할 사실과 협조 사항만 씀.',
+    press: '외부에 알리는 보도자료: 기호·소제목 없이 문단마다 한 줄. 첫 문단 "산림청 양양국유림관리소(소장 ○○○)는 ~했다고 밝혔다."로 누가·무엇·왜를 한 문장에. 이어서 세부 사실 → 배경 → 기관장 인용(“ ”, "~라고 말했다") → 국민 당부. 기사체 "~했다". 제목 "양양국유림관리소, ~ 실시". 담당자 연락처·내부 사정은 넣지 않음.'
+  };
+  var SAMPLE_OUT = { gongmun: '', press: '' };
+
+  function buildPrompt(t, memo, cmp, law, nPhoto) {
+    var ml = memo.trim() ? memo.trim().split(/\n/) : [];
+    return [
+      '당신은 대한민국 산림청 동부지방산림청 양양국유림관리소의 공문서 작성을 돕는 도우미입니다.',
+      '같은 사안으로 초안 2개를 만드십시오. 1안은 기관 내부 결재용 검토 보고, 2안은 외부(다른 기관·국민)에 알리는 문서입니다.',
+      '',
+      '[지켜야 할 기준]',
+      '- 「행정업무의 운영 및 혁신에 관한 규정」과 같은 규정 시행규칙, 행정안전부 행정업무운영 편람의 공문서 작성 기준을 따름.',
+      '- 공공기관에서 쓰는 매끄럽고 격식 있는 공무원 문장. 한자(漢字)를 섞지 않고, 일반화되지 않은 약어·외래어를 피함.',
+      '- 맞춤법과 띄어쓰기를 정확히 지킴. 한 항목은 되도록 한 줄(한글 40자 안팎)에 들어가게 짧게 씀.',
+      '- 사용자가 준 내용이나 사진에서 읽은 내용에 없는 사실(날짜, 수치, 장소, 사람 이름, 예산, 법령 조문 번호)을 지어내지 말고 ○○로 비워 둠. 추측성 표현이나 현장 상황과 맞지 않는 내용을 넣지 않음.',
+      '- 전화번호·주민등록번호·차량번호 등 개인정보는 사진에 보이더라도 문서에 넣지 않음.',
+      law ? '- 관련 법령은 웹 검색으로 국가법령정보센터(law.go.kr) 등에서 실제 조문을 확인한 경우에만 법령명·조·항·호를 적고, 확인하지 못하면 ○○로 비워 둠. 조문 원문은 바꾸지 말고 그대로 옮김.' : '- 법령 조문 번호를 확실히 알지 못하면 "* 관련근거 : ｢○○○○법｣ 제○조"처럼 비워 둠.',
+      '',
+      '[1안 — 내부 검토 보고] label "1안(내부 검토 보고)"',
+      '- 기호는 "□ "(대항목) → "○ "(중항목) → "- "(세부) → "* "(근거·설명·계산식). 끝맺음은 개조식("~함", "~하였음", "~예정", "~필요", "~실정", "~하고자 함"). 앞뒤 사실은 "~하였으나,", "~하는 등", "아울러,", "단,"으로 이음. 날짜는 ’26.12.3., 12.09.(수), 기간 ’26.12.3.∼12.22.(20일간). 맨 끝 줄 끝에 두 칸 띄우고 "끝."',
+      '- 구성: ' + INNER_FMT[inner],
+      cmp ? '- "□ 추진 방안 검토"를 넣어 ○ (1안) ~ / - 장점 : ~ / - 단점 : ~, ○ (2안) ~ / - 장점 / - 단점을 비교하고 "□ 검토 의견"에 타당한 안을 적음(근거가 없으면 ○○).' : '',
+      '- 문체 견본(양양국유림관리소 실제 문서 — 말투와 기호만 따르고 내용은 베끼지 말 것):', SAMPLE_IN,
+      '',
+      '[2안 — 외부에 알리는 문서] label "' + (outer === 'press' ? '2안(외부 알림·보도자료)' : '2안(외부 알림·공문)') + '"',
+      '- ' + OUTER_FMT[outer],
+      '- 문체 견본:', SAMPLE_OUT[outer],
+      '',
+      nPhoto ? '[사진·캡처 ' + nPhoto + '장] 함께 보낸 사진을 하나하나 읽으십시오. 현장 사진이면 보이는 상황(적설, 훼손, 작업 상태 등)을, 문서·화면 캡처면 적힌 글자·수치·날짜를 정확히 읽어 요약과 비교·분석하고, 맞는 내용은 두 안에 반영하십시오. 사진만으로 알 수 없는 것은 추측하지 말고 ○○로 둠. 요약과 사진 내용이 서로 다르면 checks에 적으십시오.' : '',
+      '[제목] ' + t,
+      '[한 줄 요약(문서의 핵심)] ' + (ml.length ? ml[0] : '(없음 — 제목' + (nPhoto ? '과 사진' : '') + '만 보고 쓰고 구체 사실은 ○○로 비움)'),
+      ml.length > 1 ? '[세부 내용]\n' + ml.slice(1).join('\n') : '',
+      '- 한 줄 요약의 뜻을 두 안의 첫 항목(배경·첫 문단·본문 2.)에 각 문서 말투로 다듬어 넣음.',
+      '',
+      '[출력] 다른 말 없이 JSON 하나만 출력. 형식:',
+      '{"drafts":[{"label":"1안(내부 검토 보고)","title":"문서 제목","lines":["본문 한 줄"]},{"label":"2안(...)","title":"문서 제목","lines":["본문 한 줄"]}],"photoNotes":["1번 사진: 읽은 내용 한 줄"],"checks":["작성자가 확인하거나 채워야 할 것"],"sources":[{"title":"자료 이름","url":"https://..."}]}',
+      'lines 각 원소는 본문 한 줄(문단)이며 들여쓰기 공백 없이 기호부터 시작. photoNotes는 사진이 있을 때만, sources는 웹에서 확인한 자료가 있을 때만.'
+    ].filter(function (x) { return x !== ''; }).join('\n');
+  }
+
+  function validDrafts(v) {
+    if (!v || !Array.isArray(v.drafts) || !v.drafts.length) return null;
+    var out = v.drafts.filter(function (d) { return d && Array.isArray(d.lines) && d.lines.length; }).map(function (d, i) {
+      return { label: String(d.label || (i + 1) + '안'), title: String(d.title || $('title').value.trim()), lines: d.lines.map(function (s) { return String(s).replace(/^\s+/, ''); }) };
+    });
+    return out.length ? out : null;
+  }
+
+  var busy = false;
+  $('btnAi').onclick = function () {
+    var t = $('title').value.trim();
+    if (!t) { setStatus('제목을 넣어 주십시오.', true); $('title').focus(); return; }
+    if (!sample || busy) return;
+    busy = true; $('btnAi').disabled = true; $('btnRule').disabled = true;
+    var law = $('law').checked, n = canImages ? photos.length : 0;
+    setStatus((n ? '사진 ' + n + '장을 읽고 ' : '') + (law ? '관련 법령을 찾아보며 ' : '') + 'Claude가 작성하고 있습니다… (1분 안팎)');
+    var opts = { modelTier: n ? 'complex' : 'default' };
+    if (law) opts.webSearch = true;
+    if (n) opts.images = photos.map(function (p) { return p.blob; });
+    sample.json(buildPrompt(t, $('memo').value, $('cmp').checked, law, n), opts).then(function (v) {
+      var list = validDrafts(v);
+      if (!list) throw { code: 'format', message: '형식' };
+      sources = Array.isArray(v.sources) ? v.sources.slice(0, 8) : [];
+      var checks = [];
+      if (Array.isArray(v.photoNotes)) v.photoNotes.slice(0, 6).forEach(function (s) { checks.push('[사진] ' + String(s)); });
+      (Array.isArray(v.checks) ? v.checks.map(String) : []).slice(0, 8).forEach(function (s) { checks.push(s); });
+      checks.push('법령 근거는 국가법령정보센터에서 조문 원문을 확인한 뒤 그대로 옮기십시오.');
+      setStatus('Claude가 초안을 만들었습니다. 내용을 확인하고 ○○를 채워 주십시오.');
+      showDrafts(list, checks);
+    }).catch(function (e) {
+      var c = e && e.code;
+      if (c === 'not_granted') { setStatus('Claude 사용이 허용되지 않았습니다. "틀로 작성"을 이용해 주십시오.', true); $('btnAi').classList.add('hide'); }
+      else if (c === 'rate_limited') setStatus('요청이 많아 잠시 뒤에 다시 눌러 주십시오.', true);
+      else setStatus('Claude 작성에 실패했습니다. 잠시 뒤 다시 누르거나 "틀로 작성"을 이용해 주십시오.', true);
+    }).then(function () { busy = false; $('btnAi').disabled = false; $('btnRule').disabled = false; });
+  };
+
+  /* ---------- 결과 다루기 ---------- */
+  function fileBase() {
+    var t = ($('outTitle').value || '공문서').replace(/[\\\/:*?"<>|]/g, '').replace(/[&#'’]/g, '').trim();
+    return t.slice(0, 80) || '공문서';
+  }
+  function fullText() {
+    saveCur();
+    var d = drafts[cur];
+    return d.title + '\n\n' + d.lines.join('\n');
+  }
+  $('btnCopy').onclick = function () {
+    var txt = fullText();
+    var done = function () { setStatus('복사했습니다. 온나라·한글에 붙여 넣으십시오.'); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, function () { fallbackCopy(txt); done(); });
+    else { fallbackCopy(txt); done(); }
+  };
+  function fallbackCopy(txt) {
+    var ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); } catch (e) {} document.body.removeChild(ta);
+  }
+  function anchorSave(name, blob) {
+    var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+  }
+  function saveFile(name, data, mime) {
+    if (IN_CLAUDE) {
+      if (!downloads) { setStatus('이 화면에서는 파일 저장을 쓸 수 없습니다. 복사를 이용해 주십시오.', true); return Promise.resolve(); }
+      return downloads.save({ filename: name, data: data }).then(function () { setStatus('"' + name + '" 파일을 저장했습니다.'); }, function (e) {
+        var c = e && e.code;
+        if (c === 'declined') setStatus('저장을 취소했습니다.');
+        else if (c === 'host_unavailable') setStatus('이 앱에서는 파일을 저장할 수 없습니다. 브라우저나 PC에서 열어 저장해 주십시오.', true);
+        else setStatus('파일을 저장하지 못했습니다.', true);
+      });
+    }
+    anchorSave(name, new Blob([data], { type: mime }));
+    setStatus('"' + name + '" 파일을 내려받았습니다.');
+    return Promise.resolve();
+  }
+  $('btnTxt').onclick = function () {
+    saveFile(fileBase() + '.txt', '\uFEFF' + fullText().replace(/\n/g, '\r\n'), 'text/plain;charset=utf-8');
+  };
+  $('btnHwp').onclick = function () {
+    saveCur();
+    var d = drafts[cur];
+    setStatus('한글 파일을 만들고 있습니다…');
+    HwpxCore.buildHwpx(JSZip, d.title, d.lines).then(function (bytes) {
+      if (IN_CLAUDE) {
+        /* Claude 화면은 hwpx 저장을 받지 않아 zip으로 묶어 저장 */
+        var z = new JSZip(); z.file(fileBase() + '.hwpx', bytes);
+        return z.generateAsync({ type: 'uint8array' }).then(function (zb) {
+          return saveFile(fileBase() + '(한글).zip', zb, 'application/zip').then(function () {
+            if (/저장했습니다/.test($('status').textContent)) setStatus('압축 파일을 저장했습니다. 압축을 풀면 한글(hwpx) 파일이 나옵니다.');
+          });
+        });
+      }
+      return saveFile(fileBase() + '.hwpx', bytes, 'application/hwp+zip');
+    }).catch(function () { setStatus('한글 파일을 만들지 못했습니다.', true); });
+  };
+  $('btnCheck').onclick = function () {
+    var msgs = HwpxCore.checkText(fullText());
+    var cb = $('checkBox'); cb.innerHTML = '';
+    var h = document.createElement('div'); h.style.cssText = 'font-weight:bold;margin-top:12px;font-size:14px'; h.textContent = '표기 검사 결과';
+    cb.appendChild(h);
+    if (!msgs.length) { var p = document.createElement('div'); p.className = 'ok'; p.style.marginTop = '6px'; p.textContent = '고칠 표기가 보이지 않습니다.'; cb.appendChild(p); return; }
+    var ul = document.createElement('ul'); ul.className = 'msg';
+    msgs.forEach(function (m) { var li = document.createElement('li'); li.textContent = m; ul.appendChild(li); });
+    cb.appendChild(ul);
+  };
+
+  /* ---------- Claude 기능 켜기 ---------- */
+  if (IN_CLAUDE) {
+    window.claude.use('sample').then(function (s) {
+      if (!s) return;
+      sample = s;
+      $('btnAi').classList.remove('hide');
+      if (s.limits) s.limits().then(function (l) {
+        if (l && l.webSearch) $('lawRow').classList.remove('hide');
+        if (l && l.images) { canImages = true; $('photoHint').textContent = '현장 사진, 기존 문서·공문·화면 캡처를 넣으면 Claude가 읽고 요약과 비교·분석해 1안·2안에 반영합니다. 사진은 저용량으로 줄여서 보냅니다.'; }
+      }, function () {});
+    }, function () {});
+    window.claude.use('downloads').then(function (d) { downloads = d; }, function () {});
+  }
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
+})();
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
